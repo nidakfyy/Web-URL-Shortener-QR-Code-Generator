@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>URL Shortener & QR Generator</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+    <div class="container">
+        <h1>URL Shortener</h1>
+        <p>Perpendek tautan dan buat QR Code dengan mudah!</p>
+
+        <form id="urlForm">
+            <input
+                type="url"
+                id="urlInput"
+                placeholder="Masukkan URL panjang..."
+                required
+            >
+
+            <button type="submit">Shorten URL</button>
+        </form>
+
+        <div id="result" hidden>
+            <h3>URL Pendek Kamu</h3>
+            <input id="shortUrl" readonly>
+            <button id="copyButton" type="button">Copy URL</button>
+
+            <h3>QR Code</h3>
+            <img id="qrImage" alt="QR Code">
+        </div>
+
+        <p id="message"></p>
+    </div>
+
+    <script>
+        const form = document.getElementById("urlForm");
+
+        form.addEventListener("submit", async function(event) {
+            event.preventDefault();
+
+            const url = document.getElementById("urlInput").value;
+            const message = document.getElementById("message");
+            const result = document.getElementById("result");
+
+            message.textContent = "Memproses URL...";
+            result.hidden = true;
+
+            try {
+                const response = await fetch("/shorten", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({ url: url })
+                });
+
+                if (!response.ok) {
+                    throw new Error("URL gagal diproses");
+                }
+
+                const data = await response.json();
+
+                document.getElementById("shortUrl").value = data.short_url;
+
+                document.getElementById("qrImage").src =
+                    "/qr?url=" + encodeURIComponent(data.short_url);
+
+                result.hidden = false;
+                message.textContent = "URL berhasil diperpendek!";
+
+            } catch (error) {
+                message.textContent = error.message;
+            }
+        });
+
+        document.getElementById("copyButton").addEventListener("click", async function() {
+            const shortUrl = document.getElementById("shortUrl").value;
+
+            await navigator.clipboard.writeText(shortUrl);
+            document.getElementById("message").textContent =
+                "URL berhasil disalin!";
+        });
+    </script>
+
+</body>
+</html>
